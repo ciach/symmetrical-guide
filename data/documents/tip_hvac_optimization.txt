@@ -1,0 +1,38 @@
+HVAC systems account for nearly half of home energy use. Proper optimization can reduce costs by 20-30% annually.
+
+Temperature Settings:
+- Set thermostats to 68°F (20°C) in winter and 78°F (26°C) in summer for optimal efficiency
+- Use programmable or smart thermostats to automatically adjust temperatures when away
+- Each degree of adjustment can save 3-5% on heating and cooling costs
+- Avoid setting thermostats to extreme temperatures - systems don't heat or cool faster
+
+Maintenance Schedule:
+- Replace or clean air filters monthly during heavy use seasons
+- Schedule professional maintenance twice yearly (spring and fall)
+- Clean outdoor condenser coils annually to maintain efficiency
+- Check and seal ductwork to prevent 20-30% energy loss from leaks
+- Ensure proper insulation around ducts in unconditioned spaces
+
+Smart Scheduling:
+- Pre-cool or pre-heat during off-peak electricity hours
+- Use setback temperatures when sleeping (62-65°F winter, 82°F summer)
+- Implement 7-day programming for different weekday and weekend schedules
+- Consider occupancy sensors for rooms that are infrequently used
+
+Zoning Strategies:
+- Close vents in unused rooms to redirect airflow
+- Use ceiling fans to improve air circulation and reduce HVAC load
+- Install zone controls for multi-story homes to optimize each floor independently
+- Consider mini-split systems for additions or problem areas
+
+Seasonal Optimization:
+- Use natural ventilation during mild weather instead of AC
+- Close blinds and curtains during hot summer days to reduce cooling load
+- Open south-facing curtains in winter to utilize passive solar heating
+- Reverse ceiling fan direction seasonally (counterclockwise in summer, clockwise in winter)
+
+Integration with Solar:
+- Schedule cooling during peak solar generation hours (10 AM - 3 PM)
+- Pre-cool homes before peak electricity rates begin
+- Use thermal mass (like concrete floors) to store cooling energy
+- Consider battery storage to shift HVAC load to optimal times

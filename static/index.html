@@ -1,0 +1,1084 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EcoHome Energy Advisor</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .chat-message {
+            animation: fadeIn 0.3s ease-in;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .loading-dots::after {
+            content: '...';
+            animation: dots 1.5s steps(4, end) infinite;
+        }
+        @keyframes dots {
+            0%, 20% { content: '.'; }
+            40% { content: '..'; }
+            60%, 100% { content: '...'; }
+        }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <!-- Navigation -->
+    <nav class="bg-green-600 text-white shadow-lg">
+        <div class="container mx-auto px-4 py-4">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-3">
+                    <i class="fas fa-leaf text-3xl"></i>
+                    <div>
+                        <h1 class="text-2xl font-bold">EcoHome Energy Advisor</h1>
+                        <p class="text-sm text-green-100">AI-Powered Energy Optimization</p>
+                    </div>
+                </div>
+                <div class="flex space-x-4">
+                    <button onclick="showTab('dashboard')" class="px-4 py-2 rounded hover:bg-green-700 transition" id="tab-dashboard">
+                        <i class="fas fa-chart-line mr-2"></i>Dashboard
+                    </button>
+                    <button onclick="showTab('predictions')" class="px-4 py-2 rounded hover:bg-green-700 transition" id="tab-predictions">
+                        <i class="fas fa-crystal-ball mr-2"></i>Predictions
+                    </button>
+                    <button onclick="showTab('anomalies')" class="px-4 py-2 rounded hover:bg-green-700 transition" id="tab-anomalies">
+                        <i class="fas fa-exclamation-triangle mr-2"></i>Anomalies
+                    </button>
+                    <button onclick="showTab('chat')" class="px-4 py-2 rounded hover:bg-green-700 transition" id="tab-chat">
+                        <i class="fas fa-comments mr-2"></i>Chat
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <div class="container mx-auto px-4 py-8">
+        <!-- Dashboard Tab -->
+        <div id="dashboard-tab" class="space-y-6">
+            <!-- Summary Cards -->
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
+                <div class="bg-white rounded-lg shadow-md p-6">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-gray-500 text-sm">Total Usage</p>
+                            <p class="text-2xl font-bold text-gray-800" id="total-usage">0 kWh</p>
+                        </div>
+                        <i class="fas fa-bolt text-4xl text-yellow-500"></i>
+                    </div>
+                </div>
+                <div class="bg-white rounded-lg shadow-md p-6">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-gray-500 text-sm">Total Cost</p>
+                            <p class="text-2xl font-bold text-gray-800" id="total-cost">$0</p>
+                        </div>
+                        <i class="fas fa-dollar-sign text-4xl text-green-500"></i>
+                    </div>
+                </div>
+                <div class="bg-white rounded-lg shadow-md p-6">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-gray-500 text-sm">Solar Generated</p>
+                            <p class="text-2xl font-bold text-gray-800" id="solar-generated">0 kWh</p>
+                        </div>
+                        <i class="fas fa-sun text-4xl text-orange-500"></i>
+                    </div>
+                </div>
+                <div class="bg-white rounded-lg shadow-md p-6">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-gray-500 text-sm">Net Usage</p>
+                            <p class="text-2xl font-bold text-gray-800" id="net-usage">0 kWh</p>
+                        </div>
+                        <i class="fas fa-chart-pie text-4xl text-blue-500"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Charts Row 1 -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <!-- Daily Energy Usage -->
+                <div class="bg-white rounded-lg shadow-md p-6">
+                    <div class="flex items-center justify-between mb-4">
+                        <h2 class="text-xl font-bold text-gray-800">Daily Energy Usage</h2>
+                        <select id="usage-days" onchange="loadEnergyUsage()" class="border rounded px-3 py-1">
+                            <option value="7">Last 7 Days</option>
+                            <option value="14">Last 14 Days</option>
+                            <option value="30">Last 30 Days</option>
+                        </select>
+                    </div>
+                    <canvas id="usageChart"></canvas>
+                </div>
+
+                <!-- Solar Generation -->
+                <div class="bg-white rounded-lg shadow-md p-6">
+                    <div class="flex items-center justify-between mb-4">
+                        <h2 class="text-xl font-bold text-gray-800">Solar Generation</h2>
+                        <select id="solar-days" onchange="loadSolarGeneration()" class="border rounded px-3 py-1">
+                            <option value="7">Last 7 Days</option>
+                            <option value="14">Last 14 Days</option>
+                            <option value="30">Last 30 Days</option>
+                        </select>
+                    </div>
+                    <canvas id="solarChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Charts Row 2 -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <!-- Hourly Usage Pattern -->
+                <div class="bg-white rounded-lg shadow-md p-6">
+                    <h2 class="text-xl font-bold text-gray-800 mb-4" id="hourly-title">Hourly Usage Pattern</h2>
+                    <canvas id="hourlyChart"></canvas>
+                </div>
+
+                <!-- Device Breakdown -->
+                <div class="bg-white rounded-lg shadow-md p-6">
+                    <h2 class="text-xl font-bold text-gray-800 mb-4">Usage by Device Type</h2>
+                    <canvas id="deviceChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Chat Tab -->
+        <div id="chat-tab" class="hidden">
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- Chat Interface -->
+                <div class="lg:col-span-2 bg-white rounded-lg shadow-md flex flex-col" style="height: 600px;">
+                    <div class="bg-green-600 text-white px-6 py-4 rounded-t-lg">
+                        <h2 class="text-xl font-bold">Chat with EcoHome Advisor</h2>
+                        <p class="text-sm text-green-100">Ask me anything about your energy usage!</p>
+                    </div>
+                    
+                    <div id="chat-messages" class="flex-1 overflow-y-auto p-6 space-y-4">
+                        <div class="chat-message bg-green-50 rounded-lg p-4 border-l-4 border-green-500">
+                            <p class="text-gray-700">
+                                <i class="fas fa-robot text-green-600 mr-2"></i>
+                                Hello! I'm your EcoHome Energy Advisor. I can help you:
+                            </p>
+                            <ul class="mt-2 ml-6 text-sm text-gray-600 space-y-1">
+                                <li>• Analyze your energy usage patterns</li>
+                                <li>• Provide optimization recommendations</li>
+                                <li>• Check weather forecasts and electricity prices</li>
+                                <li>• Answer questions about energy-saving tips</li>
+                            </ul>
+                        </div>
+                    </div>
+                    
+                    <div class="border-t p-4">
+                        <div class="flex space-x-2">
+                            <input 
+                                type="text" 
+                                id="chat-input" 
+                                placeholder="Type your message here..."
+                                class="flex-1 border rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-green-500"
+                                onkeypress="if(event.key === 'Enter') sendMessage()"
+                            >
+                            <button 
+                                onclick="sendMessage()"
+                                class="bg-green-600 text-white px-6 py-2 rounded-lg hover:bg-green-700 transition"
+                            >
+                                <i class="fas fa-paper-plane"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Quick Actions & Info -->
+                <div class="space-y-6">
+                    <!-- Quick Questions -->
+                    <div class="bg-white rounded-lg shadow-md p-6">
+                        <h3 class="text-lg font-bold text-gray-800 mb-4">Quick Questions</h3>
+                        <div class="space-y-2">
+                            <button onclick="askQuestion('What is my energy usage for the last week?')" class="w-full text-left px-4 py-2 bg-gray-50 hover:bg-gray-100 rounded-lg transition text-sm">
+                                📊 Last week's usage
+                            </button>
+                            <button onclick="askQuestion('How can I reduce my HVAC costs?')" class="w-full text-left px-4 py-2 bg-gray-50 hover:bg-gray-100 rounded-lg transition text-sm">
+                                ❄️ Reduce HVAC costs
+                            </button>
+                            <button onclick="askQuestion('What are the best times to charge my EV?')" class="w-full text-left px-4 py-2 bg-gray-50 hover:bg-gray-100 rounded-lg transition text-sm">
+                                🚗 Best EV charging times
+                            </button>
+                            <button onclick="askQuestion('Give me energy saving tips')" class="w-full text-left px-4 py-2 bg-gray-50 hover:bg-gray-100 rounded-lg transition text-sm">
+                                💡 Energy saving tips
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Weather Widget -->
+                    <div class="bg-white rounded-lg shadow-md p-6">
+                        <h3 class="text-lg font-bold text-gray-800 mb-4">Weather Forecast</h3>
+                        <div id="weather-widget" class="text-sm text-gray-600">
+                            Loading weather data...
+                        </div>
+                    </div>
+
+                    <!-- Electricity Prices -->
+                    <div class="bg-white rounded-lg shadow-md p-6">
+                        <h3 class="text-lg font-bold text-gray-800 mb-4">Today's Electricity Prices</h3>
+                        <div id="price-widget" class="text-sm">
+                            Loading pricing data...
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Predictions Tab -->
+        <div id="predictions-tab" class="hidden space-y-6">
+            <!-- Header -->
+            <div class="bg-white rounded-lg shadow-md p-6">
+                <h2 class="text-2xl font-bold text-gray-800 mb-2">
+                    <i class="fas fa-crystal-ball text-purple-600 mr-2"></i>Energy Usage Predictions
+                </h2>
+                <p class="text-gray-600">AI-powered forecasts using Prophet and Random Forest models</p>
+            </div>
+
+            <!-- Weekly Forecast -->
+            <div class="bg-white rounded-lg shadow-md p-6">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="text-xl font-bold text-gray-800">7-Day Forecast</h3>
+                    <button onclick="loadWeeklyPredictions()" class="px-4 py-2 bg-purple-600 text-white rounded hover:bg-purple-700 transition">
+                        <i class="fas fa-sync-alt mr-2"></i>Refresh
+                    </button>
+                </div>
+                <canvas id="weeklyForecastChart"></canvas>
+                <div id="forecast-summary" class="mt-4 p-4 bg-purple-50 rounded-lg">
+                    <p class="text-sm text-gray-600">Loading forecast data...</p>
+                </div>
+            </div>
+
+            <!-- Hourly Predictions -->
+            <div class="bg-white rounded-lg shadow-md p-6">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="text-xl font-bold text-gray-800">Tomorrow's Hourly Predictions</h3>
+                    <div class="flex items-center space-x-2">
+                        <input type="date" id="prediction-date" class="border rounded px-3 py-2 text-sm">
+                        <button onclick="loadHourlyPredictions()" class="px-4 py-2 bg-purple-600 text-white rounded hover:bg-purple-700 transition">
+                            <i class="fas fa-search mr-2"></i>Load
+                        </button>
+                    </div>
+                </div>
+                <canvas id="hourlyPredictionChart"></canvas>
+            </div>
+
+            <!-- Personalized Recommendations -->
+            <div class="bg-white rounded-lg shadow-md p-6">
+                <h3 class="text-xl font-bold text-gray-800 mb-4">
+                    <i class="fas fa-lightbulb text-yellow-500 mr-2"></i>Personalized Recommendations
+                </h3>
+                <div id="recommendations-container">
+                    <p class="text-gray-600">Loading personalized recommendations...</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Anomalies Tab -->
+        <div id="anomalies-tab" class="hidden space-y-6">
+            <!-- Header -->
+            <div class="bg-white rounded-lg shadow-md p-6">
+                <h2 class="text-2xl font-bold text-gray-800 mb-2">
+                    <i class="fas fa-exclamation-triangle text-red-600 mr-2"></i>Anomaly Detection
+                </h2>
+                <p class="text-gray-600">Unusual consumption patterns detected by machine learning</p>
+            </div>
+
+            <!-- Detection Controls -->
+            <div class="bg-white rounded-lg shadow-md p-6">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="text-xl font-bold text-gray-800">Anomaly Analysis</h3>
+                    <div class="flex items-center space-x-2">
+                        <select id="anomaly-period" class="border rounded px-3 py-2 text-sm">
+                            <option value="24">Last 24 hours</option>
+                            <option value="72">Last 3 days</option>
+                            <option value="168" selected>Last week</option>
+                            <option value="720">Last month</option>
+                        </select>
+                        <button onclick="loadAnomalies()" class="px-4 py-2 bg-red-600 text-white rounded hover:bg-red-700 transition">
+                            <i class="fas fa-search mr-2"></i>Detect
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Summary Stats -->
+                <div id="anomaly-stats" class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+                    <div class="bg-red-50 rounded-lg p-4 border-l-4 border-red-500">
+                        <p class="text-sm text-gray-600">Total Anomalies</p>
+                        <p class="text-2xl font-bold text-red-600" id="total-anomalies">0</p>
+                    </div>
+                    <div class="bg-orange-50 rounded-lg p-4 border-l-4 border-orange-500">
+                        <p class="text-sm text-gray-600">Most Affected Device</p>
+                        <p class="text-lg font-bold text-orange-600" id="affected-device">-</p>
+                    </div>
+                    <div class="bg-yellow-50 rounded-lg p-4 border-l-4 border-yellow-500">
+                        <p class="text-sm text-gray-600">Peak Anomaly Hour</p>
+                        <p class="text-lg font-bold text-yellow-600" id="peak-hour">-</p>
+                    </div>
+                </div>
+
+                <!-- Anomalies Chart -->
+                <canvas id="anomalyChart"></canvas>
+            </div>
+
+            <!-- Anomaly List -->
+            <div class="bg-white rounded-lg shadow-md p-6">
+                <h3 class="text-xl font-bold text-gray-800 mb-4">Detected Anomalies</h3>
+                <div id="anomaly-list" class="space-y-3">
+                    <p class="text-gray-600">No anomalies detected yet. Click "Detect" to analyze your data.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Global variables
+        let usageChart, solarChart, hourlyChart, deviceChart;
+        let weeklyForecastChart, hourlyPredictionChart, anomalyChart;
+        let conversationId = null;
+
+        // Initialize on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeCharts();
+            loadDashboardData();
+            loadWeather();
+            loadPrices();
+            showTab('dashboard');
+        });
+
+        // Tab switching
+        function showTab(tab) {
+            document.getElementById('dashboard-tab').classList.toggle('hidden', tab !== 'dashboard');
+            document.getElementById('predictions-tab').classList.toggle('hidden', tab !== 'predictions');
+            document.getElementById('anomalies-tab').classList.toggle('hidden', tab !== 'anomalies');
+            document.getElementById('chat-tab').classList.toggle('hidden', tab !== 'chat');
+            
+            document.getElementById('tab-dashboard').classList.toggle('bg-green-700', tab === 'dashboard');
+            document.getElementById('tab-predictions').classList.toggle('bg-green-700', tab === 'predictions');
+            document.getElementById('tab-anomalies').classList.toggle('bg-green-700', tab === 'anomalies');
+            document.getElementById('tab-chat').classList.toggle('bg-green-700', tab === 'chat');
+            
+            // Load data when switching to tabs
+            if (tab === 'predictions') {
+                loadPredictionsTab();
+            } else if (tab === 'anomalies') {
+                loadAnomalies();
+            }
+        }
+
+        // Initialize all charts
+        function initializeCharts() {
+            // Usage Chart
+            const usageCtx = document.getElementById('usageChart').getContext('2d');
+            usageChart = new Chart(usageCtx, {
+                type: 'bar',
+                data: {
+                    labels: [],
+                    datasets: [
+                        {
+                            label: 'EV',
+                            data: [],
+                            backgroundColor: 'rgba(59, 130, 246, 0.8)',
+                        },
+                        {
+                            label: 'HVAC',
+                            data: [],
+                            backgroundColor: 'rgba(239, 68, 68, 0.8)',
+                        },
+                        {
+                            label: 'Appliances',
+                            data: [],
+                            backgroundColor: 'rgba(34, 197, 94, 0.8)',
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    scales: {
+                        x: { stacked: true },
+                        y: { stacked: true, title: { display: true, text: 'kWh' } }
+                    }
+                }
+            });
+
+            // Solar Chart
+            const solarCtx = document.getElementById('solarChart').getContext('2d');
+            solarChart = new Chart(solarCtx, {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        label: 'Solar Generation',
+                        data: [],
+                        borderColor: 'rgba(251, 146, 60, 1)',
+                        backgroundColor: 'rgba(251, 146, 60, 0.2)',
+                        fill: true,
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    scales: {
+                        y: { title: { display: true, text: 'kWh' } }
+                    }
+                }
+            });
+
+            // Hourly Chart
+            const hourlyCtx = document.getElementById('hourlyChart').getContext('2d');
+            hourlyChart = new Chart(hourlyCtx, {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: [
+                        {
+                            label: 'EV',
+                            data: [],
+                            borderColor: 'rgba(59, 130, 246, 1)',
+                            tension: 0.4
+                        },
+                        {
+                            label: 'HVAC',
+                            data: [],
+                            borderColor: 'rgba(239, 68, 68, 1)',
+                            tension: 0.4
+                        },
+                        {
+                            label: 'Appliances',
+                            data: [],
+                            borderColor: 'rgba(34, 197, 94, 1)',
+                            tension: 0.4
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    scales: {
+                        y: { title: { display: true, text: 'kWh' } }
+                    }
+                }
+            });
+
+            // Device Chart
+            const deviceCtx = document.getElementById('deviceChart').getContext('2d');
+            deviceChart = new Chart(deviceCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['EV', 'HVAC', 'Appliances'],
+                    datasets: [{
+                        data: [0, 0, 0],
+                        backgroundColor: [
+                            'rgba(59, 130, 246, 0.8)',
+                            'rgba(239, 68, 68, 0.8)',
+                            'rgba(34, 197, 94, 0.8)'
+                        ]
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true
+                }
+            });
+        }
+
+        // Load all dashboard data
+        function loadDashboardData() {
+            loadEnergyUsage();
+            loadSolarGeneration();
+            loadHourlyUsage();
+            loadSummary();
+        }
+
+        // Load energy usage data
+        async function loadEnergyUsage() {
+            const days = document.getElementById('usage-days').value;
+            try {
+                const response = await fetch(`/api/energy/usage?days=${days}`);
+                const data = await response.json();
+                
+                usageChart.data.labels = data.labels;
+                usageChart.data.datasets[0].data = data.datasets.EV;
+                usageChart.data.datasets[1].data = data.datasets.HVAC;
+                usageChart.data.datasets[2].data = data.datasets.appliance;
+                usageChart.update();
+
+                // Update device pie chart
+                const evTotal = data.datasets.EV.reduce((a, b) => a + b, 0);
+                const hvacTotal = data.datasets.HVAC.reduce((a, b) => a + b, 0);
+                const applianceTotal = data.datasets.appliance.reduce((a, b) => a + b, 0);
+                
+                deviceChart.data.datasets[0].data = [evTotal, hvacTotal, applianceTotal];
+                deviceChart.update();
+            } catch (error) {
+                console.error('Error loading energy usage:', error);
+            }
+        }
+
+        // Load solar generation data
+        async function loadSolarGeneration() {
+            const days = document.getElementById('solar-days').value;
+            try {
+                const response = await fetch(`/api/energy/solar?days=${days}`);
+                const data = await response.json();
+                
+                solarChart.data.labels = data.labels;
+                solarChart.data.datasets[0].data = data.generation;
+                solarChart.update();
+
+                document.getElementById('solar-generated').textContent = 
+                    `${data.total_generation.toFixed(1)} kWh`;
+            } catch (error) {
+                console.error('Error loading solar generation:', error);
+            }
+        }
+
+        // Load hourly usage
+        async function loadHourlyUsage() {
+            try {
+                // Backend will automatically find the most recent day with data
+                const response = await fetch('/api/energy/hourly');
+                const data = await response.json();
+                
+                hourlyChart.data.labels = data.labels;
+                hourlyChart.data.datasets[0].data = data.datasets.EV;
+                hourlyChart.data.datasets[1].data = data.datasets.HVAC;
+                hourlyChart.data.datasets[2].data = data.datasets.appliance;
+                hourlyChart.update();
+                
+                // Update title with the date
+                if (data.date) {
+                    document.getElementById('hourly-title').textContent = 
+                        `Hourly Usage - ${data.date}`;
+                }
+            } catch (error) {
+                console.error('Error loading hourly usage:', error);
+            }
+        }
+
+        // Load summary statistics
+        async function loadSummary() {
+            try {
+                const response = await fetch('/api/energy/summary');
+                const data = await response.json();
+                
+                document.getElementById('total-usage').textContent = 
+                    `${data.total_consumption_kwh.toFixed(1)} kWh`;
+                document.getElementById('total-cost').textContent = 
+                    `$${data.total_cost_usd.toFixed(2)}`;
+                
+                const netUsage = data.total_consumption_kwh - (data.total_solar_generation_kwh || 0);
+                document.getElementById('net-usage').textContent = 
+                    `${netUsage.toFixed(1)} kWh`;
+            } catch (error) {
+                console.error('Error loading summary:', error);
+            }
+        }
+
+        // Load weather data
+        async function loadWeather() {
+            try {
+                const response = await fetch('/api/weather?location=San Francisco, CA&days=3');
+                const data = await response.json();
+                
+                let html = '<div class="space-y-2">';
+                data.forecast.forEach(day => {
+                    html += `
+                        <div class="flex items-center justify-between py-2 border-b">
+                            <div>
+                                <p class="font-semibold">${day.date}</p>
+                                <p class="text-xs text-gray-500">${day.conditions}</p>
+                            </div>
+                            <div class="text-right">
+                                <p class="font-bold">${day.temperature_high}°F</p>
+                                <p class="text-xs text-gray-500">☀️ ${day.solar_irradiance} W/m²</p>
+                            </div>
+                        </div>
+                    `;
+                });
+                html += '</div>';
+                
+                document.getElementById('weather-widget').innerHTML = html;
+            } catch (error) {
+                console.error('Error loading weather:', error);
+                document.getElementById('weather-widget').innerHTML = 
+                    '<p class="text-red-500">Failed to load weather data</p>';
+            }
+        }
+
+        // Load electricity prices
+        async function loadPrices() {
+            try {
+                const response = await fetch('/api/electricity/prices');
+                const data = await response.json();
+                
+                let html = '<div class="space-y-2">';
+                html += `
+                    <div class="flex justify-between py-2 border-b">
+                        <span>Off-Peak:</span>
+                        <span class="font-bold text-green-600">$${data.rates.off_peak}/kWh</span>
+                    </div>
+                    <div class="flex justify-between py-2 border-b">
+                        <span>Mid-Peak:</span>
+                        <span class="font-bold text-yellow-600">$${data.rates.mid_peak}/kWh</span>
+                    </div>
+                    <div class="flex justify-between py-2 border-b">
+                        <span>Peak:</span>
+                        <span class="font-bold text-red-600">$${data.rates.peak}/kWh</span>
+                    </div>
+                    <p class="text-xs text-gray-500 mt-2">
+                        Current: <span class="font-semibold">${data.current_period}</span>
+                    </p>
+                `;
+                html += '</div>';
+                
+                document.getElementById('price-widget').innerHTML = html;
+            } catch (error) {
+                console.error('Error loading prices:', error);
+                document.getElementById('price-widget').innerHTML = 
+                    '<p class="text-red-500">Failed to load pricing data</p>';
+            }
+        }
+
+        // Chat functions
+        function askQuestion(question) {
+            document.getElementById('chat-input').value = question;
+            sendMessage();
+            showTab('chat');
+        }
+
+        async function sendMessage() {
+            const input = document.getElementById('chat-input');
+            const message = input.value.trim();
+            
+            if (!message) return;
+            
+            // Add user message to chat
+            addMessageToChat('user', message);
+            input.value = '';
+            
+            // Show loading indicator
+            const loadingId = addMessageToChat('assistant', '<span class="loading-dots">Thinking</span>');
+            
+            try {
+                const response = await fetch('/api/chat', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ 
+                        message: message,
+                        conversation_id: conversationId
+                    })
+                });
+                
+                const data = await response.json();
+                conversationId = data.conversation_id;
+                
+                // Remove loading indicator and add response
+                document.getElementById(loadingId).remove();
+                addMessageToChat('assistant', data.response, data.tools_used);
+                
+            } catch (error) {
+                document.getElementById(loadingId).remove();
+                addMessageToChat('assistant', 'Sorry, I encountered an error. Please try again.');
+                console.error('Error sending message:', error);
+            }
+        }
+
+        function addMessageToChat(role, content, tools = []) {
+            const messagesDiv = document.getElementById('chat-messages');
+            const messageId = `msg-${Date.now()}`;
+            
+            const messageDiv = document.createElement('div');
+            messageDiv.id = messageId;
+            messageDiv.className = 'chat-message';
+            
+            if (role === 'user') {
+                messageDiv.innerHTML = `
+                    <div class="flex justify-end">
+                        <div class="bg-green-600 text-white rounded-lg p-4 max-w-lg">
+                            <p>${content}</p>
+                        </div>
+                    </div>
+                `;
+            } else {
+                let toolsHtml = '';
+                if (tools && tools.length > 0) {
+                    toolsHtml = `
+                        <div class="mt-2 text-xs text-gray-500">
+                            <i class="fas fa-tools mr-1"></i>
+                            Tools used: ${tools.join(', ')}
+                        </div>
+                    `;
+                }
+                
+                messageDiv.innerHTML = `
+                    <div class="bg-gray-100 rounded-lg p-4">
+                        <div class="flex items-start space-x-2">
+                            <i class="fas fa-robot text-green-600 mt-1"></i>
+                            <div class="flex-1">
+                                <p class="text-gray-700">${content}</p>
+                                ${toolsHtml}
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }
+            
+            messagesDiv.appendChild(messageDiv);
+            messagesDiv.scrollTop = messagesDiv.scrollHeight;
+            
+            return messageId;
+        }
+
+        // ========== PREDICTIONS TAB FUNCTIONS ==========
+        
+        function loadPredictionsTab() {
+            loadWeeklyPredictions();
+            loadHourlyPredictions();
+            loadPersonalizedRecommendations();
+            
+            // Set tomorrow's date as default
+            const tomorrow = new Date();
+            tomorrow.setDate(tomorrow.getDate() + 1);
+            document.getElementById('prediction-date').valueAsDate = tomorrow;
+        }
+
+        async function loadWeeklyPredictions() {
+            try {
+                const response = await fetch('/api/predictions/weekly');
+                const data = await response.json();
+                
+                // Update forecast summary
+                const totalPredicted = data.predictions.reduce((sum, p) => sum + p.predicted_kwh, 0);
+                document.getElementById('forecast-summary').innerHTML = `
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <p class="text-sm text-gray-600">Total Predicted Usage</p>
+                            <p class="text-2xl font-bold text-purple-600">${totalPredicted.toFixed(1)} kWh</p>
+                        </div>
+                        <div>
+                            <p class="text-sm text-gray-600">Model</p>
+                            <p class="text-lg font-semibold text-gray-700">${data.model}</p>
+                        </div>
+                    </div>
+                `;
+                
+                // Create or update chart
+                const ctx = document.getElementById('weeklyForecastChart').getContext('2d');
+                
+                if (weeklyForecastChart) {
+                    weeklyForecastChart.destroy();
+                }
+                
+                weeklyForecastChart = new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: data.predictions.map(p => p.date),
+                        datasets: [
+                            {
+                                label: 'Predicted Usage',
+                                data: data.predictions.map(p => p.predicted_kwh),
+                                borderColor: 'rgb(147, 51, 234)',
+                                backgroundColor: 'rgba(147, 51, 234, 0.1)',
+                                fill: true,
+                                tension: 0.4
+                            },
+                            {
+                                label: 'Upper Bound',
+                                data: data.predictions.map(p => p.upper_bound),
+                                borderColor: 'rgba(147, 51, 234, 0.3)',
+                                borderDash: [5, 5],
+                                fill: false
+                            },
+                            {
+                                label: 'Lower Bound',
+                                data: data.predictions.map(p => p.lower_bound),
+                                borderColor: 'rgba(147, 51, 234, 0.3)',
+                                borderDash: [5, 5],
+                                fill: false
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        plugins: {
+                            title: {
+                                display: true,
+                                text: '7-Day Energy Usage Forecast'
+                            },
+                            legend: {
+                                display: true
+                            }
+                        },
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                title: {
+                                    display: true,
+                                    text: 'kWh'
+                                }
+                            }
+                        }
+                    }
+                });
+                
+            } catch (error) {
+                console.error('Error loading weekly predictions:', error);
+                document.getElementById('forecast-summary').innerHTML = `
+                    <p class="text-red-600">Error loading predictions: ${error.message}</p>
+                `;
+            }
+        }
+
+        async function loadHourlyPredictions() {
+            try {
+                const dateInput = document.getElementById('prediction-date').value;
+                const url = dateInput ? `/api/predictions/hourly?date=${dateInput}` : '/api/predictions/hourly';
+                
+                const response = await fetch(url);
+                const data = await response.json();
+                
+                // Create or update chart
+                const ctx = document.getElementById('hourlyPredictionChart').getContext('2d');
+                
+                if (hourlyPredictionChart) {
+                    hourlyPredictionChart.destroy();
+                }
+                
+                hourlyPredictionChart = new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels: data.predictions.map(p => `${p.hour}:00`),
+                        datasets: [{
+                            label: 'Predicted kWh',
+                            data: data.predictions.map(p => p.predicted_kwh),
+                            backgroundColor: 'rgba(147, 51, 234, 0.7)',
+                            borderColor: 'rgb(147, 51, 234)',
+                            borderWidth: 1
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        plugins: {
+                            title: {
+                                display: true,
+                                text: `Hourly Predictions for ${data.date}`
+                            }
+                        },
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                title: {
+                                    display: true,
+                                    text: 'kWh'
+                                }
+                            }
+                        }
+                    }
+                });
+                
+            } catch (error) {
+                console.error('Error loading hourly predictions:', error);
+            }
+        }
+
+        async function loadPersonalizedRecommendations() {
+            try {
+                const response = await fetch('/api/recommendations/personalized');
+                const data = await response.json();
+                
+                let html = '';
+                
+                if (data.recommendations && data.recommendations.length > 0) {
+                    html = `
+                        <div class="mb-4 p-4 bg-green-50 rounded-lg border-l-4 border-green-500">
+                            <p class="font-semibold text-green-800">
+                                <i class="fas fa-piggy-bank mr-2"></i>
+                                Potential Monthly Savings: $${data.total_potential_savings}+
+                            </p>
+                        </div>
+                    `;
+                    
+                    data.recommendations.forEach(rec => {
+                        const icons = {
+                            'peak_shifting': 'fa-clock',
+                            'ev_optimization': 'fa-car',
+                            'hvac_optimization': 'fa-temperature-high',
+                            'weekend_usage': 'fa-calendar-week'
+                        };
+                        
+                        const colors = {
+                            'peak_shifting': 'blue',
+                            'ev_optimization': 'purple',
+                            'hvac_optimization': 'orange',
+                            'weekend_usage': 'green'
+                        };
+                        
+                        const icon = icons[rec.category] || 'fa-lightbulb';
+                        const color = colors[rec.category] || 'gray';
+                        
+                        html += `
+                            <div class="mb-4 p-4 bg-${color}-50 rounded-lg border-l-4 border-${color}-500">
+                                <div class="flex items-start space-x-3">
+                                    <i class="fas ${icon} text-${color}-600 text-xl mt-1"></i>
+                                    <div class="flex-1">
+                                        <p class="text-gray-800">${rec.tip}</p>
+                                        <p class="text-sm text-${color}-600 font-semibold mt-2">
+                                            💰 Potential Savings: ${rec.potential_savings}
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+                        `;
+                    });
+                } else {
+                    html = '<p class="text-gray-600">No recommendations available at this time.</p>';
+                }
+                
+                document.getElementById('recommendations-container').innerHTML = html;
+                
+            } catch (error) {
+                console.error('Error loading recommendations:', error);
+                document.getElementById('recommendations-container').innerHTML = `
+                    <p class="text-red-600">Error loading recommendations: ${error.message}</p>
+                `;
+            }
+        }
+
+        // ========== ANOMALIES TAB FUNCTIONS ==========
+        
+        async function loadAnomalies() {
+            try {
+                const hours = document.getElementById('anomaly-period').value;
+                const response = await fetch(`/api/anomalies?hours=${hours}`);
+                const data = await response.json();
+                
+                // Update stats
+                document.getElementById('total-anomalies').textContent = data.total_anomalies;
+                
+                if (data.anomalies && data.anomalies.length > 0) {
+                    // Find most affected device
+                    const deviceCounts = {};
+                    data.anomalies.forEach(a => {
+                        deviceCounts[a.device_type] = (deviceCounts[a.device_type] || 0) + 1;
+                    });
+                    const mostAffected = Object.entries(deviceCounts).sort((a, b) => b[1] - a[1])[0];
+                    document.getElementById('affected-device').textContent = mostAffected[0];
+                    
+                    // Find peak hour
+                    const hourCounts = {};
+                    data.anomalies.forEach(a => {
+                        hourCounts[a.hour] = (hourCounts[a.hour] || 0) + 1;
+                    });
+                    const peakHour = Object.entries(hourCounts).sort((a, b) => b[1] - a[1])[0];
+                    document.getElementById('peak-hour').textContent = `${peakHour[0]}:00`;
+                    
+                    // Create anomaly chart
+                    updateAnomalyChart(data.anomalies);
+                    
+                    // Create anomaly list
+                    let listHtml = '';
+                    data.anomalies.forEach((anomaly, index) => {
+                        listHtml += `
+                            <div class="p-4 bg-red-50 rounded-lg border-l-4 border-red-500">
+                                <div class="flex items-center justify-between">
+                                    <div>
+                                        <p class="font-semibold text-gray-800">
+                                            <i class="fas fa-exclamation-circle text-red-600 mr-2"></i>
+                                            ${anomaly.device_type} - Hour ${anomaly.hour}:00
+                                        </p>
+                                        <p class="text-sm text-gray-600 mt-1">
+                                            Unusual consumption: ${anomaly.consumption.toFixed(2)} kWh
+                                        </p>
+                                    </div>
+                                    <span class="px-3 py-1 bg-red-600 text-white text-xs rounded-full">
+                                        Anomaly #${index + 1}
+                                    </span>
+                                </div>
+                            </div>
+                        `;
+                    });
+                    document.getElementById('anomaly-list').innerHTML = listHtml;
+                } else {
+                    document.getElementById('affected-device').textContent = '-';
+                    document.getElementById('peak-hour').textContent = '-';
+                    document.getElementById('anomaly-list').innerHTML = `
+                        <p class="text-green-600">
+                            <i class="fas fa-check-circle mr-2"></i>
+                            ${data.message}
+                        </p>
+                    `;
+                }
+                
+            } catch (error) {
+                console.error('Error loading anomalies:', error);
+                document.getElementById('anomaly-list').innerHTML = `
+                    <p class="text-red-600">Error loading anomalies: ${error.message}</p>
+                `;
+            }
+        }
+
+        function updateAnomalyChart(anomalies) {
+            const ctx = document.getElementById('anomalyChart').getContext('2d');
+            
+            if (anomalyChart) {
+                anomalyChart.destroy();
+            }
+            
+            // Group by device type
+            const deviceData = {};
+            anomalies.forEach(a => {
+                if (!deviceData[a.device_type]) {
+                    deviceData[a.device_type] = [];
+                }
+                deviceData[a.device_type].push({x: a.hour, y: a.consumption});
+            });
+            
+            const datasets = Object.entries(deviceData).map(([device, points]) => ({
+                label: device,
+                data: points,
+                backgroundColor: device === 'EV' ? 'rgba(59, 130, 246, 0.7)' :
+                                device === 'HVAC' ? 'rgba(239, 68, 68, 0.7)' :
+                                'rgba(34, 197, 94, 0.7)'
+            }));
+            
+            anomalyChart = new Chart(ctx, {
+                type: 'scatter',
+                data: { datasets },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        title: {
+                            display: true,
+                            text: 'Anomaly Distribution by Hour and Device'
+                        }
+                    },
+                    scales: {
+                        x: {
+                            title: {
+                                display: true,
+                                text: 'Hour of Day'
+                            },
+                            min: 0,
+                            max: 23
+                        },
+                        y: {
+                            title: {
+                                display: true,
+                                text: 'Consumption (kWh)'
+                            },
+                            beginAtZero: true
+                        }
+                    }
+                }
+            });
+        }
+    </script>
+</body>
+</html>
