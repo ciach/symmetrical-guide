@@ -392,16 +392,34 @@ def search_energy_tips(query: str, max_results: int = 5) -> Dict[str, Any]:
 
         # Load documents if vector store doesn't exist
         if not os.path.exists(os.path.join(persist_directory, "chroma.sqlite3")):
-            # Load documents
+            # Load all documents from data/documents directory
+            from langchain_community.document_loaders import DirectoryLoader
+            
             documents = []
-            for doc_path in [
-                "data/documents/tip_device_best_practices.txt",
-                "data/documents/tip_energy_savings.txt",
-            ]:
-                if os.path.exists(doc_path):
-                    loader = TextLoader(doc_path)
-                    docs = loader.load()
-                    documents.extend(docs)
+            documents_dir = "data/documents"
+            
+            # Load all .txt files
+            if os.path.exists(documents_dir):
+                txt_loader = DirectoryLoader(
+                    documents_dir,
+                    glob="**/*.txt",
+                    loader_cls=TextLoader,
+                )
+                txt_docs = txt_loader.load()
+                documents.extend(txt_docs)
+                
+                # Load all .pdf files if any exist
+                try:
+                    from langchain_community.document_loaders import PyPDFLoader
+                    pdf_loader = DirectoryLoader(
+                        documents_dir,
+                        glob="**/*.pdf",
+                        loader_cls=PyPDFLoader,
+                    )
+                    pdf_docs = pdf_loader.load()
+                    documents.extend(pdf_docs)
+                except:
+                    pass  # PDFs are optional
 
             # Split documents
             text_splitter = RecursiveCharacterTextSplitter(
